@@ -52,35 +52,67 @@ html.wide .side{top:0}
 #tl div{position:absolute;top:8px;bottom:8px;border:1px solid var(--accent);border-radius:4px;overflow:hidden;white-space:nowrap;font-size:11px;padding:2px}
 #tl i{position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #e5484d}
 @media(orientation:portrait){html.wide #list{height:42vw}}
+.vwrap{position:relative}
+.vwrap video{display:block}
+.vwrap #cap{position:absolute;left:4px;right:4px;min-height:0;line-height:1.4;pointer-events:none}
+/* theme */
+main{gap:12px;padding:10px}
+.bar{border-radius:14px;padding:10px;box-shadow:0 4px 14px rgba(0,0,0,.14);gap:8px}
+button,.file{border-radius:10px;font-weight:700;cursor:pointer}
+.bar button,.bar .file{font-size:13px;padding:7px 12px;background:color-mix(in srgb,var(--accent) 16%,var(--panel));color:var(--ink);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.bar #save,.bar #saveass,.bar label[class=file]{background:var(--accent);color:var(--on)}
+button:active,.file:active{transform:scale(.96)}
+button:disabled{opacity:.4}
+summary{cursor:pointer;font-weight:700;padding:6px 2px;list-style-position:inside}
+details[open] summary{margin-bottom:8px}
+details .row{margin-bottom:8px}
+video,#list,#tl{border-radius:12px}
+#list{box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.tr{padding:7px 6px}
+#ed:not(:empty){background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.x{display:none}
+.lw{min-width:0}
+.tr.head{font-size:11px;font-weight:700;cursor:default}
+@media(orientation:landscape){.x{display:block}.tr{grid-template-columns:2em 5.2em 5.2em 3.2em minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}}
+html.wide .x{display:block}
+html.wide .tr{grid-template-columns:2em 5.2em 5.2em 3.2em minmax(0,1fr)}
+html.wide .top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+.pane[hidden]{display:none}
+.pane{margin-top:8px}
 </style>
 </head>
 <body>
 <main>
 <div class="row bar">
+<details style="width:100%"><summary>پاشەکەوتکردن (SRT / ASS)</summary><div class="row"><button id="save">SRT</button><button id="saveass">ASS</button></div></details>
 <label class="file">ڤیدیۆ<input id="vf" type="file" accept="video/*"></label>
 <label class="file">کردنەوە<input id="sf" type="file"></label>
-<button id="save">SRT</button><button id="saveass">ASS</button>
 <button id="undo">گەڕانەوە</button><button id="check">پشکنین</button>
 <button id="auto">ڕێکخستنی ئۆتۆماتیکی</button>
 <button id="wide">باری لاکێشەیی</button>
-</div>
-<div class="top">
-<div class="side"><video id="v" controls playsinline></video><div id="cap" dir="auto"></div></div>
-<div id="list"></div>
-</div>
-<div id="ed"></div>
-<div id="tl"></div>
-<div id="msg" role="status" style="white-space:pre-line"></div>
-<details class="bar"><summary>ستایلی ژێرنووس</summary>
+<details style="width:100%"><summary>خێرایی و جوڵان</summary><div class="row" dir="ltr"><button id="back">−2s</button><button id="fwd">+2s</button><button class="sp">0.5×</button><button class="sp">0.75×</button><button class="sp">1×</button><button class="sp">1.5×</button></div></details>
+<details style="width:100%"><summary>ستایل و ئامرازەکان</summary>
 <div class="row"><label class="file">فایلی فۆنت<input id="fontf" type="file" accept=".ttf,.otf,.woff,.woff2"></label><label>ناوی فۆنت <input id="font" dir="ltr"></label></div>
 <div class="row"><label>قەبارە <input id="size" type="number" min="10" max="150" class="t"></label><label>ڕەنگ <input id="color" type="color"></label></div>
 <div class="row"><label>ڕەنگی چوارچێوە <input id="ocolor" type="color"></label><label>ئەستووری <input id="outline" type="number" min="0" max="10" class="t"></label></div>
 <div class="row"><label>مەودا لە خوارەوە <input id="margin" type="number" min="0" max="300" class="t"></label><label><input id="srtst" type="checkbox" checked> ستایل لەناو SRT</label><button id="std">قیاسی ستاندارد</button></div>
-</details>
-<details class="bar"><summary>ئامرازەکان</summary>
-<div class="row"><button id="add">دێڕی نوێ</button><input id="sec" class="grow" type="number" step="0.1" placeholder="چرکە (+ یان −)"><button id="shift">جوڵاندنی کاتەکان</button></div>
 <div class="row"><input id="find" class="grow" placeholder="گەڕان"><input id="rep" class="grow" placeholder="گۆڕین بە"><button id="all">گۆڕینی هەموو</button></div>
 </details>
+</div>
+<div class="top">
+<div class="side"><div class="vwrap"><video id="v" controls playsinline controlslist="nofullscreen"></video><div id="cap" dir="auto"></div></div></div>
+<div class="lw"><div class="tr head"><span>#</span><span>دەستپێک</span><span class="x">کۆتایی</span><span class="x">ماوە</span><span>دەق</span></div><div id="list"></div></div>
+</div>
+<div id="ed"></div>
+<div class="bar">
+<div class="row"><button class="tab" data-p="p1">لێدان</button><button class="tab" data-p="p2">دروستکردن</button><button class="tab" data-p="p3">کات</button></div>
+<div id="p1" class="pane row"><button id="line">لێدانی ئەم دێڕە</button><label><input id="rp" type="checkbox"> دووبارەکردنەوە</label><input id="times" type="number" min="1" max="9" value="2" class="t" aria-label="ژمارەی جار"><label><input id="cont" type="checkbox"> بەردەوامبوونی خۆکار</label><label><input id="follow" type="checkbox" checked> شوێنکەوتنی دێڕ</label></div>
+<div id="p2" class="pane row" hidden><button id="add">دێڕی نوێ</button><button id="unbr">لکاندنی ڕیزەکان</button><button id="br">شکاندنی خۆکار</button></div>
+<div id="p3" class="pane row" hidden><input id="sec" class="grow" type="number" step="0.1" placeholder="چرکە (+ یان −)"><button id="shift">جوڵاندنی کاتەکان</button></div>
+</div>
+<div id="tl"></div>
+<div id="msg" role="status" style="white-space:pre-line"></div>
 </main>
 <script>
 const $=id=>document.getElementById(id),v=$('v');
@@ -109,7 +141,7 @@ function render(){
   sel=Math.max(0,Math.min(sel,cues.length-1));
   $('list').replaceChildren(...cues.map((c,i)=>{
     const d=el('div',{className:'tr'+(i===sel?' sel':'')});
-    d.append(el('span',{textContent:i+1}),el('span',{textContent:fmt(c.s).slice(3)}),el('span',{textContent:c.t,dir:'auto'}));
+    d.append(el('span',{textContent:i+1}),el('span',{textContent:fmt(c.s).slice(3)}),el('span',{className:'x',textContent:fmt(c.e).slice(3)}),el('span',{className:'x',textContent:Math.max(0,c.e-c.s).toFixed(2)}),el('span',{textContent:c.t,dir:'auto'}));
     d.onclick=()=>{sel=i;v.currentTime=c.s;render();draw()};
     return d;
   }));
@@ -130,6 +162,10 @@ function edit(){
   ta.oninput=()=>{c.t=ta.value;store();const row=$('list').children[i];if(row)row.lastChild.textContent=c.t};
   ta.onchange=()=>{keep();draw()};
   const btn=(t,fn)=>{const x=el('button',{textContent:t});x.onclick=fn;r.append(x);return x};
+  const go=k=>{sel=k;v.currentTime=cues[k].s;render()};
+  btn('پێشوو',()=>go(i-1)).disabled=i===0;
+  btn('لێدان / وەستان',()=>v.paused?v.play():v.pause());
+  btn('دواتر',()=>go(i+1)).disabled=i===cues.length-1;
   btn('دابەشکردن',()=>{
     let p=c.t.split('\n'),j=' ';
     if(p.length>1)j='\n';else p=c.t.split(' ');
@@ -244,7 +280,8 @@ function styleLine(){return ['Style: Default',st.font.replace(/,/g,'')||'Arial',
 function applyStyle(){
   const c=$('cap').style,o=st.outline>0?1:0;
   c.fontFamily='"'+st.font+'",Vazirmatn,Tahoma,sans-serif';
-  c.fontSize=st.size/3+'px';c.color=st.color;c.background='#444';
+  const h=v.clientHeight||200;
+  c.fontSize=Math.max(9,st.size*h/720)+'px';c.bottom=st.margin*h/720+'px';c.color=st.color;
   c.textShadow=o?[[1,1],[-1,1],[1,-1],[-1,-1]].map(([x,y])=>x+'px '+y+'px 0 '+st.ocolor).join(','):'none';
   try{localStorage.setItem('style',JSON.stringify(st))}catch(e){}
 }
@@ -263,7 +300,37 @@ function srtText(t){
   if(!$('srtst').checked)return t;
   return '<font face="'+st.font.replace(/"/g,'')+'" color="'+st.color+'" size="'+Math.round(st.size*0.4)+'">'+t+'</font>';
 }
+v.onloadedmetadata=applyStyle;addEventListener('resize',applyStyle);
 fillStyle();applyStyle();
+$('back').onclick=()=>v.currentTime=Math.max(0,v.currentTime-2);
+$('fwd').onclick=()=>v.currentTime+=2;
+const spd=[...document.querySelectorAll('.sp')];
+const setSpeed=x=>{v.defaultPlaybackRate=v.playbackRate=x;spd.forEach(b=>b.style.opacity=parseFloat(b.textContent)===x?'1':'.5')};
+spd.forEach(b=>b.onclick=()=>setSpeed(parseFloat(b.textContent)));
+setSpeed(1);
+const tabs=[...document.querySelectorAll('.tab')];
+const openTab=id=>tabs.forEach(b=>{const on=b.dataset.p===id;$(b.dataset.p).hidden=!on;b.style.opacity=on?'1':'.55'});
+tabs.forEach(b=>b.onclick=()=>openTab(b.dataset.p));openTab('p1');
+let one=null,left=0,wait=0;
+const playLine=k=>{clearTimeout(wait);const c=cues[k];if(!c)return;sel=k;one=c;left=$('rp').checked?Math.max(1,+$('times').value)-1:0;v.currentTime=c.s;v.play();render()};
+$('line').onclick=()=>playLine(sel);
+const setText=fn=>{const c=cues[sel];if(!c)return;c.t=fn(c.t.replace(/\n/g,' '));keep();render()};
+$('unbr').onclick=()=>setText(t=>t);
+$('br').onclick=()=>setText(wrap);
+const base=v.ontimeupdate;
+v.ontimeupdate=()=>{
+  const t=v.currentTime;
+  if(one){
+    if(t>=one.e){
+      if(left>0){left--;v.currentTime=one.s}
+      else{const next=cues.indexOf(one)+1;one=null;v.pause();if($('cont').checked&&cues[next])wait=setTimeout(()=>playLine(next),2000)}
+    }
+  }else if($('follow').checked&&!v.paused&&!$('ed').contains(document.activeElement)){
+    const i=cues.findIndex(c=>t>=c.s&&t<c.e);
+    if(i>=0&&i!==sel){sel=i;render();const row=$('list').children[i];$('list').scrollTop=row.offsetTop-$('list').offsetTop}
+  }
+  base();
+};
 dl={save:async({filename,data})=>{const a=el('a',{href:URL.createObjectURL(new Blob([data],{type:'application/octet-stream'})),download:filename});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
