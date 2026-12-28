@@ -80,6 +80,15 @@ html.wide .tr{grid-template-columns:2em 5.2em 5.2em 3.2em minmax(0,1fr)}
 html.wide .top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 .pane[hidden]{display:none}
 .pane{margin-top:8px}
+#exit{display:none;position:absolute;top:12px;left:12px;z-index:3;opacity:.7}
+.vwrap:fullscreen{background:#000;width:100%;height:100%}
+.vwrap:fullscreen video{width:100%;height:100%;max-height:none;object-fit:contain}
+.vwrap:fullscreen #exit{display:block}
+.side:has(.full){z-index:30}
+.vwrap.full{position:fixed;inset:0;z-index:30;background:#000}
+.vwrap.full video{width:100%;height:100%;max-height:none;object-fit:contain}
+.vwrap.full #exit{display:block}
+.tr.picked{background:#111;color:#fff;box-shadow:inset -5px 0 0 var(--accent)}
 </style>
 </head>
 <body>
@@ -89,7 +98,7 @@ html.wide .top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 <label class="file">ڤیدیۆ<input id="vf" type="file" accept="video/*"></label>
 <label class="file">کردنەوە<input id="sf" type="file"></label>
 <button id="undo">گەڕانەوە</button><button id="check">پشکنین</button>
-<button id="auto">ڕێکخستنی ئۆتۆماتیکی</button>
+<button id="new">لاپەڕەی نوێ</button><button id="punct">چاککردنی خاڵبەندی</button><button id="auto">ڕێکخستنی ئۆتۆماتیکی</button>
 <button id="wide">باری لاکێشەیی</button>
 <details style="width:100%"><summary>خێرایی و جوڵان</summary><div class="row" dir="ltr"><button id="back">−2s</button><button id="fwd">+2s</button><button class="sp">0.5×</button><button class="sp">0.75×</button><button class="sp">1×</button><button class="sp">1.5×</button></div></details>
 <details style="width:100%"><summary>ستایل و ئامرازەکان</summary>
@@ -100,15 +109,16 @@ html.wide .top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 <div class="row"><input id="find" class="grow" placeholder="گەڕان"><input id="rep" class="grow" placeholder="گۆڕین بە"><button id="all">گۆڕینی هەموو</button></div>
 </details>
 </div>
+<div class="row bar"><button id="pick">سیلێکت</button><button id="pall">هەموو</button><button id="pdel">سڕینەوە</button><button id="pmerge">لکاندن</button><button id="padd">زیادکردن</button></div>
 <div class="top">
-<div class="side"><div class="vwrap"><video id="v" controls playsinline controlslist="nofullscreen"></video><div id="cap" dir="auto"></div></div></div>
+<div class="side"><div class="vwrap"><video id="v" controls playsinline controlslist="nofullscreen"></video><div id="cap" dir="auto"></div><button id="exit" aria-label="داخستن">✕</button></div><button id="big">⛶ ڤیدیۆی گەورە</button></div>
 <div class="lw"><div class="tr head"><span>#</span><span>دەستپێک</span><span class="x">کۆتایی</span><span class="x">ماوە</span><span>دەق</span></div><div id="list"></div></div>
 </div>
 <div id="ed"></div>
 <div class="bar">
 <div class="row"><button class="tab" data-p="p1">لێدان</button><button class="tab" data-p="p2">دروستکردن</button><button class="tab" data-p="p3">کات</button></div>
 <div id="p1" class="pane row"><button id="line">لێدانی ئەم دێڕە</button><label><input id="rp" type="checkbox"> دووبارەکردنەوە</label><input id="times" type="number" min="1" max="9" value="2" class="t" aria-label="ژمارەی جار"><label><input id="cont" type="checkbox"> بەردەوامبوونی خۆکار</label><label><input id="follow" type="checkbox" checked> شوێنکەوتنی دێڕ</label></div>
-<div id="p2" class="pane row" hidden><button id="add">دێڕی نوێ</button><button id="unbr">لکاندنی ڕیزەکان</button><button id="br">شکاندنی خۆکار</button></div>
+<div id="p2" class="pane row" hidden><button id="add">دێڕی نوێ</button><button id="two">دوو قسەکەر</button><button id="unbr">لکاندنی ڕیزەکان</button><button id="br">شکاندنی خۆکار</button></div>
 <div id="p3" class="pane row" hidden><input id="sec" class="grow" type="number" step="0.1" placeholder="چرکە (+ یان −)"><button id="shift">جوڵاندنی کاتەکان</button></div>
 </div>
 <div id="tl"></div>
@@ -136,13 +146,13 @@ function parse(str){
   }).filter(Boolean);
 }
 const el=(tag,props)=>Object.assign(document.createElement(tag),props);
-let sel=0;
+let sel=0,picking=false;const picked=new Set();
 function render(){
   sel=Math.max(0,Math.min(sel,cues.length-1));
   $('list').replaceChildren(...cues.map((c,i)=>{
-    const d=el('div',{className:'tr'+(i===sel?' sel':'')});
+    const d=el('div',{className:'tr'+(i===sel?' sel':'')+(picked.has(c)?' picked':'')});
     d.append(el('span',{textContent:i+1}),el('span',{textContent:fmt(c.s).slice(3)}),el('span',{className:'x',textContent:fmt(c.e).slice(3)}),el('span',{className:'x',textContent:Math.max(0,c.e-c.s).toFixed(2)}),el('span',{textContent:c.t,dir:'auto'}));
-    d.onclick=()=>{sel=i;v.currentTime=c.s;render();draw()};
+    d.onclick=()=>{if(picking){picked.has(c)?picked.delete(c):picked.add(c);render();return}sel=i;v.currentTime=c.s;render();draw()};
     return d;
   }));
   edit();draw();
@@ -222,14 +232,14 @@ $('sf').onchange=async e=>{
     got=txt.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const s=at,e=s+Math.max(1.5,x.length/15);at=e+0.1;return {s,e,t:wrap(x)}});
   }
   if(!got.length){$('msg').textContent='هیچ دێڕێک نەدۆزرایەوە. فایلی SRT یان VTT هەڵبژێرە.';return}
-  cues=got;keep();render();$('msg').textContent=got.length+' دێڕ کرایەوە';e.target.value='';
+  cues=got;cues.forEach(c=>c.t=dialog(c.t.replace(BIDI,'')));keep();render();$('msg').textContent=got.length+' دێڕ کرایەوە';e.target.value='';
 };
 $('add').onclick=()=>{const s=v.currentTime||0;cues.push({s,e:s+2,t:''});cues.sort((a,b)=>a.s-b.s);keep();render()};
 $('shift').onclick=()=>{const n=Number($('sec').value);cues.forEach(c=>{c.s=Math.max(0,c.s+n);c.e=Math.max(0,c.e+n)});keep();render()};
 $('all').onclick=()=>{const f=$('find').value;if(!f)return;let n=0;cues.forEach(c=>{const p=c.t.split(f);n+=p.length-1;c.t=p.join($('rep').value)});keep();render();$('msg').textContent=n+' گۆڕدرا'};
 $('save').onclick=async()=>{
   if(!dl){$('msg').textContent='لێرە ناتوانرێت پاشەکەوت بکرێت.';return}
-  const data=cues.map((c,i)=>(i+1)+'\n'+fmt(c.s)+' --> '+fmt(c.e)+'\n'+srtText(c.t.replace(/\n\s*\n/g,'\n'))).join('\n\n')+'\n';
+  const data=cues.map((c,i)=>(i+1)+'\n'+fmt(c.s)+' --> '+fmt(c.e)+'\n'+srtText(rtl(c.t.replace(/\n\s*\n/g,'\n')))).join('\n\n')+'\n';
   try{await dl.save({filename:'subtitle.srt',data});$('msg').textContent='پاشەکەوت کرا'}
   catch(e){$('msg').textContent='پاشەکەوت نەکرا. دووبارە هەوڵ بدە.'}
 };
@@ -251,12 +261,18 @@ $('saveass').onclick=async()=>{
   if(!dl){$('msg').textContent='لێرە ناتوانرێت پاشەکەوت بکرێت.';return}
   const t=s=>{const x=Math.round(s*100),p=n=>String(n).padStart(2,'0');return Math.floor(x/360000)+':'+p(Math.floor(x/6000)%60)+':'+p(Math.floor(x/100)%60)+'.'+p(x%100)};
   const head='[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,Arial,48,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,0,2,20,20,30,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n';
-  const data=head.replace(/Style: Default[^\n]*/,styleLine())+cues.map(c=>'Dialogue: 0,'+t(c.s)+','+t(c.e)+',Default,,0,0,0,,'+c.t.replace(/\n/g,'\\N')).join('\n')+'\n';
+  const data=head.replace(/Style: Default[^\n]*/,styleLine())+cues.map(c=>'Dialogue: 0,'+t(c.s)+','+t(c.e)+',Default,,0,0,0,,'+rtl(c.t).replace(/\n/g,'\\N')).join('\n')+'\n';
   try{await dl.save({filename:'subtitle.ass',data});$('msg').textContent='پاشەکەوت کرا'}
   catch(e){$('msg').textContent='پاشەکەوت نەکرا. دووبارە هەوڵ بدە.'}
 };
 $('wide').onclick=()=>{const on=document.documentElement.classList.toggle('wide');$('wide').textContent=on?'باری ئاسایی':'باری لاکێشەیی'};
+function dialog(t){
+  let r=t.replace(/([.!?؟…»"”])\s+[-–—]\s*(?=\S)/g,'$1\n- ').replace(/^([-–—][^\n]*?)[ \t]+[-–—][ \t]+/,'$1\n- ');
+  if(r!==t&&r.includes('\n')&&!/^[-–—]/.test(r))r='- '+r;
+  return r;
+}
 function wrap(t){
+  if(t.includes('\n')&&/^[-–—]/.test(t))return t;
   if(t.split('\n').every(x=>x.length<=42))return t;
   const w=t.split(/\s+/).filter(Boolean);let best=w.join(' '),len=best.length;
   for(let k=1;k<w.length;k++){const a=w.slice(0,k).join(' '),b=w.slice(k).join(' '),m=Math.max(a.length,b.length);if(m<len){len=m;best=a+'\n'+b}}
@@ -266,7 +282,7 @@ $('auto').onclick=()=>{
   cues.sort((a,b)=>a.s-b.s);
   cues.forEach((c,i)=>{
     const n=cues[i+1];
-    c.t=wrap(c.t.trim());
+    c.t=wrap(dialog(c.t.trim()));
     if(c.e<=c.s)c.e=c.s+2;
     if(n&&c.e>n.s&&n.s>c.s)c.e=n.s-Math.min(0.05,(n.s-c.s)/2);
   });
@@ -280,7 +296,7 @@ function styleLine(){return ['Style: Default',st.font.replace(/,/g,'')||'Arial',
 function applyStyle(){
   const c=$('cap').style,o=st.outline>0?1:0;
   c.fontFamily='"'+st.font+'",Vazirmatn,Tahoma,sans-serif';
-  const h=v.clientHeight||200;
+  const h=Math.min(v.clientHeight||200,v.videoWidth?v.clientWidth*v.videoHeight/v.videoWidth:9999);
   c.fontSize=Math.max(9,st.size*h/720)+'px';c.bottom=st.margin*h/720+'px';c.color=st.color;
   c.textShadow=o?[[1,1],[-1,1],[1,-1],[-1,-1]].map(([x,y])=>x+'px '+y+'px 0 '+st.ocolor).join(','):'none';
   try{localStorage.setItem('style',JSON.stringify(st))}catch(e){}
@@ -331,6 +347,46 @@ v.ontimeupdate=()=>{
   }
   base();
 };
+$('two').onclick=()=>{
+  const c=cues[sel];if(!c)return;
+  let r=dialog(c.t);
+  if(!r.includes('\n'))r=r.replace(/([.!?؟…])\s+/,'$1\n');
+  if(!r.includes('\n')){$('msg').textContent='لە دەقەکەدا دوو ڕستە نەدۆزرایەوە. لە شوێنی جیاکردنەوە Enter دابگرە.';return}
+  c.t=r.split('\n').map(x=>'- '+x.replace(/^[-–—]\s*/,'')).join('\n');keep();render();
+};
+const vw=document.querySelector('.vwrap');
+$('big').onclick=async()=>{
+  vw.classList.add('full');setTimeout(applyStyle,300);
+  try{await vw.requestFullscreen()}catch(e){return}
+  try{if(v.videoWidth>v.videoHeight)await screen.orientation.lock('landscape')}catch(e){}
+};
+const small=()=>{vw.classList.remove('full');try{screen.orientation.unlock()}catch(e){}setTimeout(applyStyle,300)};
+$('exit').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();small()};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)small();else setTimeout(applyStyle,300)});
+const BIDI=/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+const rtl=t=>t.split('\n').map(x=>/[\u0600-\u06ff]/.test(x)?'\u202b'+x+'\u202c':x).join('\n');
+const fixLine=x=>x.replace(BIDI,'').replace(/^(\s*(?:[-–—]\s*)?)([.!?؟،,:؛…]+)\s*(.*?)\s*$/,(m,d,p,rest)=>rest?d+rest+p:m);
+$('punct').onclick=()=>{
+  let n=0;
+  cues.forEach(c=>{const t=c.t.split('\n').map(fixLine).join('\n');if(t!==c.t){c.t=t;n++}});
+  keep();render();$('msg').textContent=n+' دێڕ چاک کرا';
+};
+let sure=0;
+$('new').onclick=()=>{
+  const b=$('new');
+  if(!sure){b.textContent='دڵنیایت؟ دووبارە دابگرە';sure=setTimeout(()=>{sure=0;b.textContent='لاپەڕەی نوێ'},3000);return}
+  clearTimeout(sure);sure=0;b.textContent='لاپەڕەی نوێ';
+  clearTimeout(wait);one=null;job++;peaks=null;
+  cues=[];sel=0;keep();v.pause();v.removeAttribute('src');v.load();
+  $('vf').value=$('sf').value=$('find').value=$('rep').value=$('sec').value='';
+  $('cap').textContent=$('msg').textContent='';render();
+};
+const marked=()=>cues.filter(c=>picked.has(c));
+$('pick').onclick=()=>{picking=!picking;picked.clear();$('pick').textContent=picking?'تەواو':'سیلێکت';render()};
+$('pall').onclick=()=>{if(!picking)$('pick').click();const all=marked().length===cues.length;picked.clear();if(!all)cues.forEach(c=>picked.add(c));render()};
+$('pdel').onclick=()=>{const m=marked();if(!m.length){$('msg').textContent='سەرەتا دێڕ سیلێکت بکە.';return}cues=cues.filter(c=>!picked.has(c));picked.clear();keep();render();$('msg').textContent=m.length+' دێڕ سڕایەوە'};
+$('pmerge').onclick=()=>{const m=marked();if(m.length<2){$('msg').textContent='لانیکەم دوو دێڕ سیلێکت بکە.';return}const one1={s:m[0].s,e:Math.max(...m.map(c=>c.e)),t:m.map(c=>c.t).join('\n')};sel=cues.indexOf(m[0]);cues=cues.filter(c=>c===m[0]||!picked.has(c));cues[sel]=one1;picked.clear();keep();render()};
+$('padd').onclick=()=>{const m=marked(),k=m.length?cues.indexOf(m[m.length-1]):sel,p=cues[k],s=p?p.e+0.05:v.currentTime||0;cues.splice(p?k+1:0,0,{s,e:s+2,t:''});sel=p?k+1:0;picked.clear();keep();render()};
 dl={save:async({filename,data})=>{const a=el('a',{href:URL.createObjectURL(new Blob([data],{type:'application/octet-stream'})),download:filename});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
