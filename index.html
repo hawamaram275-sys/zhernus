@@ -111,7 +111,7 @@ html.wide .top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 <label class="file">ڤیدیۆ<input id="vf" type="file" accept="video/*"></label>
 <label class="file">کردنەوە<input id="sf" type="file"></label>
 <button id="undo">گەڕانەوە</button><button id="check">پشکنین</button>
-<button id="new">لاپەڕەی نوێ</button><button id="punct">چاککردنی خاڵبەندی</button><button id="auto">ڕێکخستنی ئۆتۆماتیکی</button>
+<button id="new">لاپەڕەی نوێ</button><button id="kurd">ڕێنووسی کوردی</button><button id="punct">چاککردنی خاڵبەندی</button><button id="auto">ڕێکخستنی ئۆتۆماتیکی</button>
 <button id="wide">باری لاکێشەیی</button>
 <details style="width:100%"><summary>خێرایی و جوڵان</summary><div class="row" dir="ltr"><button id="back">−2s</button><button id="fwd">+2s</button><button class="sp">0.5×</button><button class="sp">0.75×</button><button class="sp">1×</button><button class="sp">1.5×</button></div></details>
 <details style="width:100%"><summary>ستایل و ئامرازەکان</summary>
@@ -253,7 +253,7 @@ $('all').onclick=()=>{const f=$('find').value;if(!f)return;let n=0;cues.forEach(
 $('save').onclick=async()=>{
   if(!dl){$('msg').textContent='لێرە ناتوانرێت پاشەکەوت بکرێت.';return}
   const data=cues.map((c,i)=>(i+1)+'\n'+fmt(c.s)+' --> '+fmt(c.e)+'\n'+srtText(rtl(c.t.replace(/\n\s*\n/g,'\n')))).join('\n\n')+'\n';
-  try{await dl.save({filename:'subtitle.srt',data});$('msg').textContent='پاشەکەوت کرا'}
+  try{await dl.save({filename:baseName()+'.srt',data});$('msg').textContent='پاشەکەوت کرا'}
   catch(e){$('msg').textContent='پاشەکەوت نەکرا. دووبارە هەوڵ بدە.'}
 };
 $('undo').onclick=()=>{if(!hist.length){$('msg').textContent='هیچ شتێک نییە بۆ گەڕانەوە';return}last=hist.pop();cues=JSON.parse(last);store();render()};
@@ -275,7 +275,7 @@ $('saveass').onclick=async()=>{
   const t=s=>{const x=Math.round(s*100),p=n=>String(n).padStart(2,'0');return Math.floor(x/360000)+':'+p(Math.floor(x/6000)%60)+':'+p(Math.floor(x/100)%60)+'.'+p(x%100)};
   const head='[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,Arial,48,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,0,2,20,20,30,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n';
   const data=head.replace(/Style: Default[^\n]*/,styleLine())+cues.map(c=>'Dialogue: 0,'+t(c.s)+','+t(c.e)+',Default,,0,0,0,,'+rtl(c.t).replace(/\n/g,'\\N')).join('\n')+'\n';
-  try{await dl.save({filename:'subtitle.ass',data});$('msg').textContent='پاشەکەوت کرا'}
+  try{await dl.save({filename:baseName()+'.ass',data});$('msg').textContent='پاشەکەوت کرا'}
   catch(e){$('msg').textContent='پاشەکەوت نەکرا. دووبارە هەوڵ بدە.'}
 };
 $('wide').onclick=()=>{const on=document.documentElement.classList.toggle('wide');$('wide').textContent=on?'باری ئاسایی':'باری لاکێشەیی'};
@@ -403,6 +403,12 @@ $('pall').onclick=()=>{if(!picking)$('pick').click();const all=marked().length==
 $('pdel').onclick=()=>{const m=marked();if(!m.length){$('msg').textContent='سەرەتا دێڕ سیلێکت بکە.';return}cues=cues.filter(c=>!picked.has(c));picked.clear();keep();render();$('msg').textContent=m.length+' دێڕ سڕایەوە'};
 $('pmerge').onclick=()=>{const m=marked();if(m.length<2){$('msg').textContent='لانیکەم دوو دێڕ سیلێکت بکە.';return}const one1={s:m[0].s,e:Math.max(...m.map(c=>c.e)),t:m.map(c=>c.t).join('\n')};sel=cues.indexOf(m[0]);cues=cues.filter(c=>c===m[0]||!picked.has(c));cues[sel]=one1;picked.clear();keep();render()};
 $('padd').onclick=()=>{const m=marked(),k=m.length?cues.indexOf(m[m.length-1]):sel,p=cues[k],s=p?p.e+0.05:v.currentTime||0;cues.splice(p?k+1:0,0,{s,e:s+2,t:''});sel=p?k+1:0;picked.clear();keep();render()};
+$('kurd').onclick=()=>{
+  let n=0;
+  cues.forEach(c=>{const t=c.t.replace(/[\u064a\u0649]/g,'\u06cc').replace(/\u0643/g,'\u06a9').replace(/\u0647\u200c/g,'\u06d5').replace(/\u0629/g,'\u06d5');if(t!==c.t){c.t=t;n++}});
+  keep();render();$('msg').textContent=n+' دێڕ چاک کرا';
+};
+const baseName=()=>{const f=$('vf').files[0];return f?f.name.replace(/\.[^.]*$/,''):'subtitle'};
 dl={save:async({filename,data})=>{const a=el('a',{href:URL.createObjectURL(new Blob([data],{type:'application/octet-stream'})),download:filename});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}};
 let ff=null,busy=false;
 const loadScript=src=>new Promise((ok,no)=>{const x=el('script',{src,onload:ok,onerror:no});document.head.append(x)});
