@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>دەستکاریکەری ژێرنووس</title>
+<title>تەکنیکی ژێرنووس</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1d5fd1">
 <meta name="claude:search" content="A Kurdish right-to-left mobile subtitle editor. The person opens a video and an SRT or VTT file, edits text and timing, shifts all times, finds and replaces, and saves an SRT file.">
@@ -89,12 +89,25 @@ html.wide .top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 .vwrap.full video{width:100%;height:100%;max-height:none;object-fit:contain}
 .vwrap.full #exit{display:block}
 .tr.picked{background:#111;color:#fff;box-shadow:inset -5px 0 0 var(--accent)}
+#splash{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(circle at 50% 40%,#1d4fb8,#0a1022 70%);color:#fff;animation:bye .5s 2.2s forwards}
+#splash .logo{width:96px;height:96px;border-radius:28px;background:#fff;color:#1d5fd1;display:grid;place-content:center;font-size:40px;animation:pop .7s cubic-bezier(.2,1.6,.4,1) both}
+#splash h1{margin:0;font-size:1.4rem;animation:rise .7s .4s both}
+#splash .wv{display:flex;gap:5px;height:36px;align-items:center}
+#splash .wv i{width:5px;height:100%;border-radius:3px;background:#7fadff;animation:beat .8s ease-in-out infinite alternate}
+#splash .wv i:nth-child(2n){animation-delay:.25s}
+#splash .wv i:nth-child(3n){animation-delay:.45s}
+@keyframes pop{from{transform:scale(0) rotate(-30deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes beat{from{transform:scaleY(.2)}}
+@keyframes bye{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#splash .logo,#splash h1,#splash .wv i{animation:none}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="logo">▶</div><h1>تەکنیکی ژێرنووس</h1><div class="wv"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 <main>
 <div class="row bar">
-<details style="width:100%"><summary>پاشەکەوتکردن (SRT / ASS)</summary><div class="row"><button id="save">SRT</button><button id="saveass">ASS</button></div></details>
+<details style="width:100%"><summary>پاشەکەوتکردن (SRT / ASS)</summary><div class="row"><button id="save">SRT</button><button id="saveass">ASS</button><button id="mkv">MKV (ڤیدیۆ + ژێرنووس)</button></div></details>
 <label class="file">ڤیدیۆ<input id="vf" type="file" accept="video/*"></label>
 <label class="file">کردنەوە<input id="sf" type="file"></label>
 <button id="undo">گەڕانەوە</button><button id="check">پشکنین</button>
@@ -267,11 +280,14 @@ $('saveass').onclick=async()=>{
 };
 $('wide').onclick=()=>{const on=document.documentElement.classList.toggle('wide');$('wide').textContent=on?'باری ئاسایی':'باری لاکێشەیی'};
 function dialog(t){
-  let r=t.replace(/([.!?؟…»"”])\s+[-–—]\s*(?=\S)/g,'$1\n- ').replace(/^([-–—][^\n]*?)[ \t]+[-–—][ \t]+/,'$1\n- ');
+  const s=t.replace(BIDI,'');
+  if(/^\s*(?:[-–—]\s*)?\(/.test(s)&&/\)[.!?؟]*\s*$/.test(s)&&s.split('(').length===2)return s.split('\n').join(' ');
+  let r=t.replace(/([.!?\u061f\u2026])\s+[-–—]\s*(?=\S)/g,'$1\n- ').replace(/^([-–—][^\n]*?)[ \t]+[-–—][ \t]+/,'$1\n- ');
   if(r!==t&&r.includes('\n')&&!/^[-–—]/.test(r))r='- '+r;
   return r;
 }
 function wrap(t){
+  if(/^\s*(?:[-–—]\s*)?\(/.test(t)&&/\)[.!?؟]*\s*$/.test(t))return t;
   if(t.includes('\n')&&/^[-–—]/.test(t))return t;
   if(t.split('\n').every(x=>x.length<=42))return t;
   const w=t.split(/\s+/).filter(Boolean);let best=w.join(' '),len=best.length;
@@ -388,6 +404,35 @@ $('pdel').onclick=()=>{const m=marked();if(!m.length){$('msg').textContent='سە
 $('pmerge').onclick=()=>{const m=marked();if(m.length<2){$('msg').textContent='لانیکەم دوو دێڕ سیلێکت بکە.';return}const one1={s:m[0].s,e:Math.max(...m.map(c=>c.e)),t:m.map(c=>c.t).join('\n')};sel=cues.indexOf(m[0]);cues=cues.filter(c=>c===m[0]||!picked.has(c));cues[sel]=one1;picked.clear();keep();render()};
 $('padd').onclick=()=>{const m=marked(),k=m.length?cues.indexOf(m[m.length-1]):sel,p=cues[k],s=p?p.e+0.05:v.currentTime||0;cues.splice(p?k+1:0,0,{s,e:s+2,t:''});sel=p?k+1:0;picked.clear();keep();render()};
 dl={save:async({filename,data})=>{const a=el('a',{href:URL.createObjectURL(new Blob([data],{type:'application/octet-stream'})),download:filename});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}};
+let ff=null,busy=false;
+const loadScript=src=>new Promise((ok,no)=>{const x=el('script',{src,onload:ok,onerror:no});document.head.append(x)});
+$('mkv').onclick=async()=>{
+  const say=t=>$('msg').textContent=t,f=$('vf').files[0];
+  if(busy)return;
+  if(!f||!cues.length){say('سەرەتا ڤیدیۆ و ژێرنووس بکەرەوە.');return}
+  if(f.size>500e6){say('ڤیدیۆکە لە 500MB گەورەترە، مۆبایل بەرگەی ناگرێت.');return}
+  busy=true;
+  try{
+    say('ئامادەکردن... جاری یەکەم ئینتەرنێتی دەوێت.');
+    if(!ff){
+      await loadScript('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js');
+      const x=FFmpeg.createFFmpeg({mainName:'main',corePath:'https://cdn.jsdelivr.net/npm/@ffmpeg/core-st@0.11.1/dist/ffmpeg-core.js'});
+      await x.load();ff=x;
+    }
+    let ass='';const real=dl;dl={save:async o=>{ass=o.data}};
+    try{await $('saveass').onclick()}finally{dl=real}
+    const name=f.name.replace(/\.[^.]*$/,''),input='in'+(f.name.match(/\.[^.]*$/)||['.mp4'])[0];
+    say('فایلی MKV دروست دەکرێت...');
+    ff.FS('writeFile',input,new Uint8Array(await f.arrayBuffer()));
+    ff.FS('writeFile','sub.ass',new TextEncoder().encode(ass));
+    await ff.run('-i',input,'-i','sub.ass','-map','0:v','-map','0:a?','-map','1','-c','copy','-disposition:s:0','default','out.mkv');
+    const out=ff.FS('readFile','out.mkv');
+    await dl.save({filename:name+'.mkv',data:out});
+    say('MKV پاشەکەوت کرا');
+    for(const n of [input,'sub.ass','out.mkv'])ff.FS('unlink',n);
+  }catch(e){ff=null;say('MKV دروست نەبوو. ڤیدیۆیەکی بچووکتر تاقی بکەرەوە و دڵنیا بە ئینتەرنێتت هەیە.')}
+  busy=false;
+};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
 </script>
