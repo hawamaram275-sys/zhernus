@@ -136,6 +136,12 @@ html.wide .top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 <div id="p2" class="pane row" hidden><button id="add">دێڕی نوێ</button><button id="two">دوو قسەکەر</button><button id="unbr">لکاندنی ڕیزەکان</button><button id="br">شکاندنی خۆکار</button></div>
 <div id="p3" class="pane row" hidden><input id="sec" class="grow" type="number" step="0.1" placeholder="چرکە (+ یان −)"><button id="shift">جوڵاندنی کاتەکان</button></div>
 </div>
+<details class="bar"><summary>ڕێکخستنی هەناردەکردن</summary>
+<div class="row"><label>Resolution <select id="xr"><option>720</option><option selected>1080</option><option>1440</option><option>2160</option></select></label><label>FPS <select id="xf"><option value="0" selected>وەک خۆی</option><option>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select></label></div>
+<div class="row"><label class="grow">Bitrate <b id="xbv"></b> Mbps <input id="xb" type="range" min="1" max="40" value="8" style="width:100%"></label></div>
+<div class="row"><label>قەبارەی دەق <input id="xs" type="number" class="t" value="70"></label><span id="xsize"></span></div>
+<div class="row"><button id="xgo">هەناردەکردن</button></div>
+</details>
 <div id="tl"></div>
 <div id="msg" role="status" style="white-space:pre-line"></div>
 </main>
@@ -460,6 +466,52 @@ const askSave=({filename,data})=>new Promise((ok,no)=>{
   box.append(card);document.body.append(box);
 });
 dl={save:askSave};
+const xcalc=()=>{
+  const b=+$('xb').value,d=v.duration;
+  $('xbv').textContent=b;
+  $('xsize').textContent='قەبارەی خەمڵێنراو: '+(d?Math.round((b+0.32)*d/8)+' MB':'سەرەتا ڤیدیۆ بکەرەوە');
+};
+['xr','xf','xb','xs'].forEach(k=>$(k).oninput=xcalc);
+v.addEventListener('loadedmetadata',xcalc);
+let xrec=null;
+$('xgo').onclick=async()=>{
+  const say=t=>$('msg').textContent=t;
+  if(xrec){xrec.stop();return}
+  if(!v.videoWidth||!cues.length){say('سەرەتا ڤیدیۆ و ژێرنووس بکەرەوە.');return}
+  let lock=null;
+  try{
+    const k=+$('xr').value/Math.min(v.videoWidth,v.videoHeight),even=n=>Math.round(n*k/2)*2;
+    const c=el('canvas',{width:even(v.videoWidth),height:even(v.videoHeight)}),g=c.getContext('2d');
+    const type=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+    clearTimeout(wait);one=null;setSpeed(1);v.currentTime=0;await v.play();
+    try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+    const stream=c.captureStream(+$('xf').value||30);v.captureStream().getAudioTracks().forEach(t=>stream.addTrack(t));
+    const parts=[],r=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:$('xb').value*1e6,audioBitsPerSecond:192000});
+    const frame=()=>{
+      if(xrec!==r)return;
+      g.drawImage(v,0,0,c.width,c.height);
+      const q=cues.find(x=>v.currentTime>=x.s&&v.currentTime<x.e),h=c.height;
+      if(q){
+        const size=(+$('xs').value||70)*Math.min(c.width,h)/720,lines=q.t.split('\n');
+        g.font='bold '+size+'px "'+st.font+'",Vazirmatn,sans-serif';g.textAlign='center';g.textBaseline='bottom';g.lineJoin='round';
+        g.direction=/[\u0600-\u06ff]/.test(q.t)?'rtl':'ltr';g.lineWidth=Math.max(2,size/10);g.strokeStyle=st.ocolor;g.fillStyle=st.color;
+        lines.forEach((x,i)=>{const y=h-st.margin*h/720-(lines.length-1-i)*size*1.35;g.strokeText(x,c.width/2,y,c.width*.95);g.fillText(x,c.width/2,y,c.width*.95)});
+      }
+      say('هەناردە دەکرێت: '+Math.floor(v.currentTime/v.duration*100)+'%');
+      requestAnimationFrame(frame);
+    };
+    const vis=()=>{if(xrec!==r)return;if(document.hidden){r.pause();v.pause()}else{r.resume();v.play();frame()}};
+    document.addEventListener('visibilitychange',vis);
+    r.ondataavailable=e=>parts.push(e.data);
+    r.onstop=async()=>{
+      xrec=null;v.pause();v.onended=null;document.removeEventListener('visibilitychange',vis);if(lock)lock.release();
+      $('xgo').textContent='هەناردەکردن';
+      try{await dl.save({filename:baseName()+'_kurdi.'+(type.includes('mp4')?'mp4':'webm'),data:new Blob(parts,{type})});say('ڤیدیۆکە پاشەکەوت کرا')}catch(e){say('پاشەکەوت نەکرا.')}
+    };
+    xrec=r;v.onended=()=>r.stop();r.start(1000);frame();$('xgo').textContent='وەستاندن';
+  }catch(e){xrec=null;v.pause();say('ئەم مۆبایلە بەم ڕێکخستنە ناتوانێت. 720 و Bitrate ـی کەمتر تاقی بکەرەوە.')}
+};
+xcalc();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
 </script>
