@@ -101,6 +101,8 @@ html.wide .top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 @keyframes beat{from{transform:scaleY(.2)}}
 @keyframes bye{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#splash .logo,#splash h1,#splash .wv i{animation:none}}
+#ask{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
+#ask .bar{display:grid;gap:10px;width:min(420px,100%);background:var(--panel)}
 </style>
 </head>
 <body>
@@ -439,6 +441,25 @@ $('mkv').onclick=async()=>{
   }catch(e){ff=null;say('MKV دروست نەبوو. ڤیدیۆیەکی بچووکتر تاقی بکەرەوە و دڵنیا بە ئینتەرنێتت هەیە.')}
   busy=false;
 };
+const askSave=({filename,data})=>new Promise((ok,no)=>{
+  const ext=filename.slice(filename.lastIndexOf('.'));
+  const box=el('div',{id:'ask'}),card=el('div',{className:'bar'}),name=el('input',{value:filename.slice(0,-ext.length),dir:'auto'});
+  const go=el('button',{textContent:'هەڵبژاردنی فۆڵدەر و پاشەکەوت'}),down=el('button',{textContent:'پاشەکەوت لە Download'}),no_=el('button',{textContent:'پاشگەزبوونەوە'});
+  const full=()=>(name.value.trim().replace(/[\\/:*?"<>|]/g,'_')||'subtitle')+ext;
+  const done=(f,x)=>{box.remove();f(x)};
+  const download=()=>{const a=el('a',{href:URL.createObjectURL(new Blob([data],{type:'application/octet-stream'})),download:full()});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);done(ok)};
+  down.onclick=download;
+  no_.onclick=()=>done(no,new Error('cancel'));
+  go.onclick=async()=>{
+    try{
+      const h=await showSaveFilePicker({suggestedName:full()}),w=await h.createWritable();
+      await w.write(data);await w.close();done(ok);
+    }catch(e){if(e.name!=='AbortError')$('msg').textContent=card.lastChild.textContent='نەتوانرا لەو فۆڵدەرە پاشەکەوت بکرێت. «پاشەکەوت لە Download» دابگرە.'}
+  };
+  card.append(el('b',{textContent:'ناوی فایل ('+ext+')'}),name,...(window.showSaveFilePicker?[go]:[]),down,no_,el('small'));
+  box.append(card);document.body.append(box);
+});
+dl={save:askSave};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
 </script>
