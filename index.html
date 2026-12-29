@@ -103,6 +103,8 @@ html.wide .top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 @media(prefers-reduced-motion:reduce){#splash .logo,#splash h1,#splash .wv i{animation:none}}
 #ask{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
 #ask .bar{display:grid;gap:10px;width:min(420px,100%);background:var(--panel)}
+#logo{position:absolute;touch-action:none;z-index:1}
+#logo[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -141,6 +143,13 @@ html.wide .top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 <div class="row"><label class="grow">Bitrate <b id="xbv"></b> Mbps <input id="xb" type="range" min="1" max="40" value="8" style="width:100%"></label></div>
 <div class="row"><span id="xsize"></span></div>
 <div class="row"><button id="xgo">هەناردەکردن</button></div>
+</details>
+<details class="bar"><summary>وێنەی PNG (لۆگۆ)</summary>
+<div class="row"><label class="file">هەڵبژاردنی وێنە<input id="pf" type="file" accept="image/png,image/*"></label><button id="prm">لابردن</button></div>
+<div class="row"><label class="grow">قەبارە<input id="pw" type="range" min="3" max="100" value="20" style="width:100%"></label></div>
+<div class="row"><label class="grow">چەپ ↔ ڕاست<input id="px" type="range" min="0" max="100" value="3" dir="ltr" style="width:100%"></label></div>
+<div class="row"><label class="grow">سەر ↕ خوار<input id="py" type="range" min="0" max="100" value="3" dir="ltr" style="width:100%"></label></div>
+<div class="row"><label class="grow">ڕوونی<input id="po" type="range" min="10" max="100" value="100" style="width:100%"></label></div>
 </details>
 <div id="tl"></div>
 <div id="msg" role="status" style="white-space:pre-line"></div>
@@ -489,7 +498,7 @@ $('xgo').onclick=async()=>{
     const parts=[],r=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:$('xb').value*1e6,audioBitsPerSecond:192000});
     const frame=()=>{
       if(xrec!==r)return;
-      g.drawImage(v,0,0,c.width,c.height);
+      g.drawImage(v,0,0,c.width,c.height);drawLogo(g,c.width,c.height);
       const q=cues.find(x=>v.currentTime>=x.s&&v.currentTime<x.e),h=c.height;
       if(q){
         const size=st.size*h/720,lines=q.t.split('\n');
@@ -533,7 +542,7 @@ $('xgo').onclick=async()=>{
     const output=new M.Output({format:new M.Mp4OutputFormat(),target:new M.StreamTarget(await tmp.createWritable(),{chunked:true})});
     const video={codec:'avc',width:c.width,height:c.height,fit:'contain',bitrate:$('xb').value*1e6,forceTranscode:true,hardwareAcceleration:'prefer-hardware',processedWidth:c.width,processedHeight:c.height,
       process:sample=>{
-        sample.draw(g,0,0,c.width,c.height);
+        sample.draw(g,0,0,c.width,c.height);drawLogo(g,c.width,c.height);
         const t=sample.timestamp,q=cues.find(x=>t>=x.s&&t<x.e),h=c.height;
         if(q){
           const size=st.size*h/720,lines=q.t.split('\n');
@@ -558,6 +567,27 @@ $('xgo').onclick=async()=>{
   if(stopped)say('وەستێنرا.');
   conv=null;busyX=false;$('xgo').textContent='هەناردەکردن';if(lock)lock.release();
 };
+const logo=el('img',{id:'logo',alt:'',hidden:true,draggable:false});
+document.querySelector('.vwrap').append(logo);
+const box=(w,h)=>{const lw=w*$('pw').value/100,lh=lw*logo.naturalHeight/logo.naturalWidth;return [(w-lw)*$('px').value/100,(h-lh)*$('py').value/100,lw,lh]};
+const drawLogo=(g,w,h)=>{if(logo.hidden||!logo.naturalWidth)return;g.globalAlpha=$('po').value/100;g.drawImage(logo,...box(w,h));g.globalAlpha=1};
+const placeLogo=()=>{
+  if(!logo.naturalWidth)return;
+  const W=v.clientWidth,H=v.clientHeight,r=v.videoWidth?v.videoWidth/v.videoHeight:W/H,w=Math.min(W,H*r),h=w/r;
+  const [x,y,lw]=box(w,h);
+  Object.assign(logo.style,{left:(W-w)/2+x+'px',top:(H-h)/2+y+'px',width:lw+'px',opacity:$('po').value/100});
+};
+logo.onload=()=>{logo.hidden=false;placeLogo()};
+$('pf').onchange=e=>{const f=e.target.files[0];if(f)logo.src=URL.createObjectURL(f)};
+$('prm').onclick=()=>{logo.hidden=true;logo.removeAttribute('src');$('pf').value=''};
+['pw','px','py','po'].forEach(k=>$(k).oninput=placeLogo);
+addEventListener('resize',placeLogo);v.addEventListener('loadedmetadata',placeLogo);
+new ResizeObserver(placeLogo).observe(v);
+let grab=null;
+logo.onpointerdown=e=>{grab=[e.clientX,e.clientY,+$('px').value,+$('py').value];logo.setPointerCapture(e.pointerId)};
+logo.onpointerup=logo.onpointercancel=()=>grab=null;
+logo.onpointermove=e=>{if(!grab)return;const turned=document.documentElement.classList.contains('wide')&&innerHeight>innerWidth;let dx=e.clientX-grab[0],dy=e.clientY-grab[1];if(turned)[dx,dy]=[dy,-dx];
+  $('px').value=grab[2]+dx/(v.clientWidth-logo.clientWidth||1)*100;$('py').value=grab[3]+dy/(v.clientHeight-logo.clientHeight||1)*100;placeLogo()};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
 </script>
