@@ -139,7 +139,7 @@ html.wide .top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 <details class="bar"><summary>ڕێکخستنی هەناردەکردن</summary>
 <div class="row"><label>Resolution <select id="xr"><option>720</option><option selected>1080</option><option>1440</option><option>2160</option></select></label><label>FPS <select id="xf"><option value="0" selected>وەک خۆی</option><option>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select></label></div>
 <div class="row"><label class="grow">Bitrate <b id="xbv"></b> Mbps <input id="xb" type="range" min="1" max="40" value="8" style="width:100%"></label></div>
-<div class="row"><label>قەبارەی دەق <input id="xs" type="number" class="t" value="70"></label><span id="xsize"></span></div>
+<div class="row"><span id="xsize"></span></div>
 <div class="row"><button id="xgo">هەناردەکردن</button></div>
 </details>
 <div id="tl"></div>
@@ -471,7 +471,7 @@ const xcalc=()=>{
   $('xbv').textContent=b;
   $('xsize').textContent='قەبارەی خەمڵێنراو: '+(d?Math.round((b+0.32)*d/8)+' MB':'سەرەتا ڤیدیۆ بکەرەوە');
 };
-['xr','xf','xb','xs'].forEach(k=>$(k).oninput=xcalc);
+['xr','xf','xb'].forEach(k=>$(k).oninput=xcalc);
 v.addEventListener('loadedmetadata',xcalc);
 let xrec=null;
 $('xgo').onclick=async()=>{
@@ -492,10 +492,10 @@ $('xgo').onclick=async()=>{
       g.drawImage(v,0,0,c.width,c.height);
       const q=cues.find(x=>v.currentTime>=x.s&&v.currentTime<x.e),h=c.height;
       if(q){
-        const size=(+$('xs').value||70)*Math.min(c.width,h)/720,lines=q.t.split('\n');
+        const size=st.size*h/720,lines=q.t.split('\n');
         g.font='bold '+size+'px "'+st.font+'",Vazirmatn,sans-serif';g.textAlign='center';g.textBaseline='bottom';g.lineJoin='round';
-        g.direction=/[\u0600-\u06ff]/.test(q.t)?'rtl':'ltr';g.lineWidth=Math.max(2,size/10);g.strokeStyle=st.ocolor;g.fillStyle=st.color;
-        lines.forEach((x,i)=>{const y=h-st.margin*h/720-(lines.length-1-i)*size*1.35;g.strokeText(x,c.width/2,y,c.width*.95);g.fillText(x,c.width/2,y,c.width*.95)});
+        g.direction=/[\u0600-\u06ff]/.test(q.t)?'rtl':'ltr';g.lineWidth=st.outline*2*h/720;g.strokeStyle=st.ocolor;g.fillStyle=st.color;
+        lines.forEach((x,i)=>{const y=h-st.margin*h/720-(lines.length-1-i)*size*1.35;if(+st.outline)g.strokeText(x,c.width/2,y,c.width*.95);g.fillText(x,c.width/2,y,c.width*.95)});
       }
       say('هەناردە دەکرێت: '+Math.floor(v.currentTime/v.duration*100)+'%');
       requestAnimationFrame(frame);
@@ -512,6 +512,52 @@ $('xgo').onclick=async()=>{
   }catch(e){xrec=null;v.pause();say('ئەم مۆبایلە بەم ڕێکخستنە ناتوانێت. 720 و Bitrate ـی کەمتر تاقی بکەرەوە.')}
 };
 xcalc();
+const slowExport=$('xgo').onclick;
+let conv=null,busyX=false;
+$('xgo').onclick=async()=>{
+  const say=t=>$('msg').textContent=t,f=$('vf').files[0];
+  if(xrec)return slowExport();
+  if(conv){conv.cancel();return}
+  if(busyX)return;
+  if(!f||!v.videoWidth||!cues.length){say('سەرەتا ڤیدیۆ و ژێرنووس بکەرەوە.');return}
+  if(!window.VideoEncoder)return slowExport();
+  busyX=true;let lock=null,stopped=false;
+  try{
+    say('ئامادەکردن...');v.pause();
+    try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+    const M=await import('https://cdn.jsdelivr.net/npm/mediabunny@1.50.8/+esm');
+    const k=+$('xr').value/Math.min(v.videoWidth,v.videoHeight),even=n=>Math.round(n*k/2)*2;
+    const c=el('canvas',{width:even(v.videoWidth),height:even(v.videoHeight)}),g=c.getContext('2d');
+    const dir=await navigator.storage.getDirectory(),tmp=await dir.getFileHandle('export.mp4',{create:true});
+    const input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(f)});
+    const output=new M.Output({format:new M.Mp4OutputFormat(),target:new M.StreamTarget(await tmp.createWritable(),{chunked:true})});
+    const video={codec:'avc',width:c.width,height:c.height,fit:'contain',bitrate:$('xb').value*1e6,forceTranscode:true,hardwareAcceleration:'prefer-hardware',processedWidth:c.width,processedHeight:c.height,
+      process:sample=>{
+        sample.draw(g,0,0,c.width,c.height);
+        const t=sample.timestamp,q=cues.find(x=>t>=x.s&&t<x.e),h=c.height;
+        if(q){
+          const size=st.size*h/720,lines=q.t.split('\n');
+          g.font='bold '+size+'px "'+st.font+'",Vazirmatn,sans-serif';g.textAlign='center';g.textBaseline='bottom';g.lineJoin='round';
+          g.direction=/[\u0600-\u06ff]/.test(q.t)?'rtl':'ltr';g.lineWidth=st.outline*2*h/720;g.strokeStyle=st.ocolor;g.fillStyle=st.color;
+          lines.forEach((x,i)=>{const y=h-st.margin*h/720-(lines.length-1-i)*size*1.35;if(+st.outline)g.strokeText(x,c.width/2,y,c.width*.95);g.fillText(x,c.width/2,y,c.width*.95)});
+        }
+        return c;
+      }};
+    if(+$('xf').value)video.frameRate=+$('xf').value;
+    const x=await M.Conversion.init({input,output,video});
+    if(!x.isValid||x.discardedTracks.length)throw new Error('unsupported');
+    conv=x;$('xgo').textContent='وەستاندن';
+    x.onProgress=p=>say('هەناردە دەکرێت (خێرا): '+Math.floor(p*100)+'%');
+    const cancel=x.cancel.bind(x);x.cancel=()=>{stopped=true;return cancel()};
+    await x.execute();
+    if(!stopped){await dl.save({filename:baseName()+'_kurdi.mp4',data:await tmp.getFile()});say('ڤیدیۆکە پاشەکەوت کرا')}
+  }catch(e){
+    if(e.message==='cancel')say('پاشەکەوت نەکرا.');
+    else if(!stopped){busyX=false;conv=null;if(lock)lock.release();say('ڕێگە خێراکە کاری نەکرد، بە ڕێگەی ئاسایی...');return slowExport()}
+  }
+  if(stopped)say('وەستێنرا.');
+  conv=null;busyX=false;$('xgo').textContent='هەناردەکردن';if(lock)lock.release();
+};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
 </script>
