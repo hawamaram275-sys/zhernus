@@ -105,6 +105,8 @@ html.wide .top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 #ask .bar{display:grid;gap:10px;width:min(420px,100%);background:var(--panel)}
 #logo{position:absolute;touch-action:none;z-index:1}
 #logo[hidden]{display:none}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:95;background:var(--accent);color:var(--on);border-radius:12px;padding:10px 14px;font-weight:700;pointer-events:none}
+#toast[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -151,6 +153,7 @@ html.wide .top{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 <div class="row"><label class="grow">سەر ↕ خوار<input id="py" type="range" min="0" max="100" value="3" dir="ltr" style="width:100%"></label></div>
 <div class="row"><label class="grow">ڕوونی<input id="po" type="range" min="10" max="100" value="100" style="width:100%"></label></div>
 </details>
+<button id="ntf">چالاککردنی ئاگادارکردنەوە</button>
 <div id="tl"></div>
 <div id="msg" role="status" style="white-space:pre-line"></div>
 </main>
@@ -588,6 +591,22 @@ logo.onpointerdown=e=>{grab=[e.clientX,e.clientY,+$('px').value,+$('py').value];
 logo.onpointerup=logo.onpointercancel=()=>grab=null;
 logo.onpointermove=e=>{if(!grab)return;const turned=document.documentElement.classList.contains('wide')&&innerHeight>innerWidth;let dx=e.clientX-grab[0],dy=e.clientY-grab[1];if(turned)[dx,dy]=[dy,-dx];
   $('px').value=grab[2]+dx/(v.clientWidth-logo.clientWidth||1)*100;$('py').value=grab[3]+dy/(v.clientHeight-logo.clientHeight||1)*100;placeLogo()};
+const NEWS='ئاگادارکردنەوە زیاد کرا، و لۆگۆی PNG و هەناردەکردنی خێرا.';
+const notify=async text=>{try{if(window.Notification?.permission!=='granted')return;const r=await navigator.serviceWorker.ready;await r.showNotification('تەکنیکی ژێرنووس',{body:text,icon:'icon-192.png',dir:'rtl'})}catch(e){}};
+const ntfState=()=>$('ntf').hidden=!window.Notification||Notification.permission==='granted';
+$('ntf').onclick=async()=>{if(await Notification.requestPermission()==='granted')notify('ئاگادارکردنەوە چالاک کرا');else $('msg').textContent='ڕێگە بە ئاگادارکردنەوە نەدرا.';ntfState()};
+ntfState();
+try{const seen=localStorage.getItem('news');if(seen!==NEWS){if(seen){$('msg').textContent='نوێ: '+NEWS;notify('نوێ: '+NEWS)}localStorage.setItem('news',NEWS)}}catch(e){}
+const saveFile=dl.save;
+dl.save=async o=>{const video=/\.(mp4|webm|mkv)$/.test(o.filename);if(video)notify('هەناردەکردن تەواو بوو، ئێستا پاشەکەوتی بکە.');return saveFile(o)};
+const toast=el('div',{id:'toast',role:'status',hidden:true});document.body.append(toast);
+let toastT=0;
+const alertUser=t=>{toast.textContent=t;toast.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>toast.hidden=true,3000);notify(t)};
+const added={vf:'ڤیدیۆ زیاد کرا',sf:'فایلی ژێرنووس زیاد کرا',fontf:'فۆنت زیاد کرا',pf:'وێنە زیاد کرا'};
+Object.entries(added).forEach(([id,t])=>$(id).addEventListener('change',e=>{const f=e.target.files[0];if(f)alertUser(t+': '+f.name)},true));
+['add','padd'].forEach(id=>$(id).addEventListener('click',()=>alertUser('دێڕێکی نوێ زیاد کرا')));
+const saveNow=dl.save;
+dl.save=async o=>{const r=await saveNow(o);alertUser('پاشەکەوت کرا: '+o.filename);return r};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
 </script>
