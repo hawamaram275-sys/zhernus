@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="ckb" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تەکنیکی ژێرنووس — پڕۆژەکان</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#121316">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#121316;--panel:#1b1d22;--panel2:#24272f;--ink:#f2f4f8;--muted:#9aa2b1;
+  --line:#2c303a;--accent:#3b82f6;--folder:#5cc2ff;--folder2:#2b95e8;--on:#fff;
+  --stage:#090b0f;--radius:14px;
+}
+:root[data-theme="light"]{
+  --bg:#eef2f6;--panel:#fff;--panel2:#f4f7fb;--ink:#14213d;--muted:#5a6a85;
+  --line:#cbd5e1;--accent:#1d5fd1;--folder:#5cc2ff;--folder2:#2b95e8;--on:#fff;--stage:#111827;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 Vazirmatn,Tahoma,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;font-weight:600}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+button.ghost{background:transparent;border-color:transparent}
+button:disabled{opacity:.45;cursor:not-allowed}
+
+/* PROJECTS HOME */
+#homeView{min-height:100%;padding:14px 14px 86px;max-width:680px;margin:auto;display:flex;flex-direction:column;gap:14px}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hdr h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em}
+.hdr-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{width:38px;height:38px;padding:0;display:grid;place-content:center;border-radius:11px;background:transparent;border:1px solid var(--line)}
+
+.search-box{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.search-box input{flex:1;background:none;border:0;outline:0;font-size:15px}
+
+.promo{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-radius:18px;background:linear-gradient(90deg,#f59e0b,#fbbf24 55%,#f97316);color:#1a1205;font-weight:700}
+.promo[hidden]{display:none}
+.promo-close{position:absolute;top:-8px;left:-8px;width:24px;height:24px;padding:0;border-radius:50%;background:#111318;color:#fff;border:1px solid #333;font-size:12px}
+.promo-badge{width:34px;height:34px;border-radius:50%;background:#111318;color:#fff;display:grid;place-content:center;font-weight:800}
+
+.cat-tabs{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px;overflow-x:auto}
+.cat-tab{background:none;border:0;color:var(--muted);padding:6px 12px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.cat-tab.active{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+
+.sec-head{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700;color:var(--muted)}
+.folders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.folder-card{display:flex;flex-direction:column;gap:6px;cursor:pointer;padding:6px;border-radius:12px}
+.folder-card.active{outline:2px solid var(--accent);background:var(--panel)}
+.folder-art{position:relative;height:78px;border-radius:12px;background:linear-gradient(180deg,var(--folder),var(--folder2));box-shadow:0 8px 20px rgba(0,0,0,.28)}
+.folder-art::before{content:"";position:absolute;top:-7px;right:0;width:44%;height:14px;border-radius:10px 10px 0 0;background:var(--folder)}
+.folder-count{position:absolute;left:10px;bottom:8px;font-weight:700;font-size:15px;color:#0b2338}
+.folder-name{font-size:13px;color:var(--ink)}
+
+.proj-list{display:flex;flex-direction:column;gap:10px}
+.group-lbl{font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-top:4px}
+.proj-row{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;cursor:pointer}
+.proj-row.sel{border-color:var(--accent)}
+.thumb{position:relative;width:72px;height:96px;border-radius:10px;background:var(--stage);overflow:hidden;flex-shrink:0;display:grid;place-content:center;font-weight:700;color:var(--muted)}
+.dur{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.75);color:#fff;font-size:11px;padding:1px 6px;border-radius:6px;direction:ltr}
+.proj-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.proj-title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.folder-tag{display:inline-flex;align-items:center;gap:5px;background:var(--panel2);padding:2px 8px;border-radius:7px}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:24px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:10px;align-items:center}
+
+/* BOTTOM NAV */
+.bnav{position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);z-index:30}
+.bnav button{background:none;border:0;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--muted)}
+.bnav button.active{color:var(--accent)}
+.avatar-dot{width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-content:center;font-weight:700;font-size:12px}
+
+/* EDITOR VIEW */
+#editorView{display:none;height:100vh;flex-direction:column;overflow:hidden}
+#editorView.open{display:flex}
+.ed-top{height:52px;background:var(--panel);border-bottom:1px solid var(--line);padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ed-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr) minmax(240px,310px);grid-template-rows:minmax(0,1fr) auto;gap:8px;padding:8px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.box-h{padding:8px 10px;background:var(--panel2);border-bottom:1px solid var(--line);font-weight:700;font-size:12.5px;display:flex;justify-content:space-between;align-items:center}
+.box-b{padding:8px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:8px}
+.stage{background:var(--stage);border:1px solid var(--line);border-radius:12px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.stage video{width:100%;height:100%;object-fit:contain}
+#cap{position:absolute;left:12px;right:12px;bottom:28px;text-align:center;font-weight:700;white-space:pre-line;pointer-events:none;text-shadow:0 1px 3px #000}
+.tl-wrap{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
+#tl{position:relative;height:82px;direction:ltr;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#tl i{position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #ef4444}
+#tl .cue-seg{position:absolute;top:10px;bottom:10px;background:rgba(59,130,246,.22);border:1px solid var(--accent);border-radius:5px;padding:2px 5px;font-size:11px;overflow:hidden;white-space:nowrap;cursor:pointer}
+.cue-item{padding:7px 8px;border-bottom:1px solid var(--line);cursor:pointer;font-size:12.5px}
+.cue-item.sel{background:rgba(59,130,246,.18);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+textarea,input[type=text],input[type=number],select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+@media(max-width:960px){
+  #editorView{height:auto;min-height:100vh;overflow:auto}
+  .ed-grid{grid-template-columns:1fr;grid-template-rows:auto}
+  .stage{min-height:220px}
+}
+</style>
+</head>
+<body>
+
+<section id="homeView">
+  <div class="hdr">
+    <h1 id="homeTitle">Projects</h1>
+    <div class="hdr-actions">
+      <button class="icon-btn" id="btnScan" title="پشکنین">⛶</button>
+      <button class="icon-btn" id="btnDownloadHtml" title="داگرتنی HTML">⬇</button>
+      <button class="icon-btn primary" id="btnNewProj" title="پڕۆژەی نوێ">+ پڕۆژە</button>
+    </div>
+  </div>
+
+  <div class="search-box">
+    <span>🔍</span>
+    <input id="searchInput" placeholder="Search">
+  </div>
+
+  <div class="promo" id="promoBanner">
+    <span>‹</span>
+    <span>مۆنتاژی زیرەک — ئامادەکردنی خێرای ژێرنووس و ڤیدیۆ</span>
+    <span class="promo-badge">✦</span>
+    <button class="promo-close" id="closePromo" aria-label="داخستن">✕</button>
+  </div>
+
+  <div class="cat-tabs">
+    <button class="cat-tab active" data-cat="project">📁 Project</button>
+    <button class="cat-tab" data-cat="draft">📥 Drafts</button>
+    <button class="cat-tab" data-cat="media">🎞 Media</button>
+    <button class="cat-tab" data-cat="srt">📄 SRT</button>
+    <button class="cat-tab" data-cat="brand">🎨 Brand</button>
+  </div>
+
+  <div class="sec-head">
+    <span>Folders</span>
+    <button class="ghost" id="btnAddFolder" style="padding:2px 8px;font-size:12px">+ فۆڵدەر</button>
+  </div>
+  <div class="folders" id="foldersGrid"></div>
+
+  <div class="sec-head">
+    <span id="allLabel">All (0)</span>
+    <div class="row">
+      <button class="ghost" id="btnSelectMode" style="padding:2px 8px;font-size:12px">هەڵبژاردن</button>
+      <button class="ghost" id="btnDeleteSel" style="padding:2px 8px;font-size:12px;display:none">سڕینەوە</button>
+    </div>
+  </div>
+  <div class="proj-list" id="projectsList"></div>
+</section>
+
+<section id="editorView">
+  <header class="ed-top">
+    <div class="row">
+      <button id="btnBackHome">→ پڕۆژەکان</button>
+      <input id="edProjectNameInput" type="text" aria-label="ناوی فایل" style="max-width:200px;font-weight:700">
+    </div>
+    <div class="row">
+      <label class="button primary" style="padding:6px 10px;border-radius:8px;cursor:pointer">ڤیدیۆ<input id="vf" type="file" accept="video/*" hidden></label>
+      <label class="button" style="padding:6px 10px;border-radius:8px;cursor:pointer">SRT/ASS<input id="sf" type="file" hidden></label>
+      <button id="btnUndo">↩ گەڕانەوە</button>
+      <button id="btnExportJson">JSON</button>
+      <label class="button" style="padding:6px 10px;border-radius:8px;cursor:pointer">JSON هاوردە<input id="jf" type="file" accept=".json,application/json" hidden></label>
+      <button class="primary" id="btnExportSrt">هەناردە SRT</button>
+    </div>
+  </header>
+
+  <main class="ed-grid">
+    <div class="box">
+      <div class="box-h"><span>دێڕەکان</span><button id="btnAddCue" style="padding:2px 8px;font-size:11.5px">+ دێڕ</button></div>
+      <div class="box-b" id="cueList" style="padding:0;gap:0"></div>
+    </div>
+
+    <div class="stage">
+      <video id="vid" controls playsinline></video>
+      <div id="cap" dir="auto"></div>
+    </div>
+
+    <div class="box">
+      <div class="box-h"><span>دەستکاری و براند</span></div>
+      <div class="box-b">
+        <div id="cueEditor" class="row" style="flex-direction:column;align-items:stretch"></div>
+        <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
+        <div class="row"><button id="btnKurd">ڕێنووسی کوردی</button><button id="btnPunct">خاڵبەندی</button><button id="btnAuto">ڕێکخستن</button></div>
+        <label>ناوی وێبسایت <input id="bName" type="text" style="width:100%"></label>
+        <div class="row">
+          <label>ڕەنگ <input id="bAccent" type="color" value="#3b82f6"></label>
+          <label>باکگراوند <input id="bBg" type="color" value="#121316"></label>
+          <button id="bTheme">تاریک/ڕووناک</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tl-wrap">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px;font-size:12px">
+        <strong>تایمڵاین</strong>
+        <span id="edMsg" style="color:var(--muted)"></span>
+      </div>
+      <div id="tl"></div>
+    </div>
+  </main>
+</section>
+
+<nav class="bnav" id="bottomNav">
+  <button class="active" data-nav="home"><span>🏠</span><span>Home</span></button>
+  <button data-nav="search"><span>🔍</span><span>Search</span></button>
+  <button data-nav="explore"><span>🧭</span><span>Explore</span></button>
+  <button data-nav="brand"><span>✦</span><span>Brand</span></button>
+  <button data-nav="profile"><span class="avatar-dot" id="navAvatar">H</span><span>Me</span></button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const STORAGE_KEY='studio_projects_v2';
+const BRAND_KEY='studio_brand_v2';
+
+const defaultBrand={name:'Projects',accent:'#3b82f6',bg:'#121316',theme:'dark',owner:'هاویار'};
+let brand={...defaultBrand};
+try{Object.assign(brand,JSON.parse(localStorage.getItem(BRAND_KEY))||{})}catch(e){}
+
+function applyBrand(){
+  document.documentElement.setAttribute('data-theme',brand.theme);
+  document.documentElement.style.setProperty('--accent',brand.accent);
+  document.documentElement.style.setProperty('--bg',brand.bg);
+  $('homeTitle').textContent=brand.name||'Projects';
+  $('bName').value=brand.name||'';
+  $('bAccent').value=brand.accent;
+  $('bBg').value=brand.bg;
+  $('navAvatar').textContent=(brand.owner||'H').slice(0,1).toUpperCase();
+  localStorage.setItem(BRAND_KEY,JSON.stringify(brand));
+}
+
+let state={folders:['Default','Imported'],projects:[],activeFolder:null,activeCat:'project',query:'',selectMode:false,selectedIds:new Set(),currentId:null};
+try{
+  const raw=JSON.parse(localStorage.getItem(STORAGE_KEY));
+  if(raw&&Array.isArray(raw.projects))state={...state,folders:raw.folders||state.folders,projects:raw.projects,selectedIds:new Set()};
+}catch(e){}
+
+const saveState=()=>localStorage.setItem(STORAGE_KEY,JSON.stringify({folders:state.folders,projects:state.projects}));
+
+function renderHome(){
+  const fg=$('foldersGrid');
+  fg.innerHTML='';
+  state.folders.forEach(f=>{
+    const count=state.projects.filter(p=>p.folder===f).length;
+    const card=document.createElement('div');
+    card.className='folder-card'+(state.activeFolder===f?' active':'');
+    card.innerHTML=`<div class="folder-art"><span class="folder-count">${count}</span></div><div class="folder-name">${f}</div>`;
+    card.onclick=()=>{state.activeFolder=state.activeFolder===f?null:f;renderHome()};
+    fg.appendChild(card);
+  });
+
+  const q=state.query.trim().toLowerCase();
+  const filtered=state.projects.filter(p=>{
+    if(state.activeFolder&&p.folder!==state.activeFolder)return false;
+    if(q&&!p.title.toLowerCase().includes(q)&&!p.folder.toLowerCase().includes(q))return false;
+    return true;
+  });
+
+  $('allLabel').textContent=`All (${filtered.length})`;
+  $('btnDeleteSel').style.display=state.selectMode?'inline-block':'none';
+
+  const pl=$('projectsList');
+  pl.innerHTML='';
+  if(!filtered.length){
+    const empty=document.createElement('div');
+    empty.className='empty';
+    empty.innerHTML='<div>هیچ پڕۆژەیەک نییە هێشتا.</div>';
+    const b=document.createElement('button');
+    b.className='primary';
+    b.textContent='+ دروستکردنی پڕۆژەی نوێ';
+    b.onclick=()=>$('btnNewProj').click();
+    empty.appendChild(b);
+    pl.appendChild(empty);
+    return;
+  }
+
+  const groups=[['today','TODAY'],['past','PAST 30 DAYS']];
+  groups.forEach(([key,label])=>{
+    const items=filtered.filter(p=>(p.group||'past')===key);
+    if(!items.length)return;
+    const gl=document.createElement('div');
+    gl.className='group-lbl';
+    gl.textContent=label;
+    pl.appendChild(gl);
+
+    items.forEach(p=>{
+      const row=document.createElement('div');
+      row.className='proj-row'+(state.selectedIds.has(p.id)?' sel':'');
+      row.innerHTML=`
+        <div class="thumb" style="background:${p.thumbColor||'#1c2029'}">
+          <span>▶</span>
+          <span class="dur">${p.duration||'0.00'}</span>
+        </div>
+        <div class="proj-meta">
+          <div class="proj-title">${p.title}</div>
+          <div class="proj-sub">
+            <span class="folder-tag">📁 ${p.folder}</span>
+            <span>${p.date||''}</span>
+          </div>
+        </div>
+        <button class="ghost" title="دەستکاری">•••</button>
+      `;
+      row.onclick=()=>{
+        if(state.selectMode){
+          state.selectedIds.has(p.id)?state.selectedIds.delete(p.id):state.selectedIds.add(p.id);
+          renderHome();
+        }else{
+          openProject(p.id);
+        }
+      };
+      pl.appendChild(row);
+    });
+  });
+}
+
+let activeCue=0,hist=[];
+function openProject(id){
+  const p=state.projects.find(x=>x.id===id);if(!p)return;
+  state.currentId=id;
+  activeCue=0;hist=[];
+  $('homeView').style.display='none';
+  $('bottomNav').style.display='none';
+  $('editorView').classList.add('open');
+  $('edProjectNameInput').value=p.title;
+  renderEditor();
+}
+
+$('btnBackHome').onclick=()=>{
+  $('editorView').classList.remove('open');
+  $('homeView').style.display='flex';
+  $('bottomNav').style.display='grid';
+  saveState();
+  renderHome();
+};
+
+const currentProj=()=>state.projects.find(x=>x.id===state.currentId);
+const fmt=s=>{s=Math.max(0,Number(s)||0);const m=Math.floor(s/60),sec=(s%60).toFixed(2).padStart(5,'0');return `${String(m).padStart(2,'0')}:${sec}`};
+
+function renderEditor(){
+  const p=currentProj();if(!p)return;
+  const list=$('cueList');list.innerHTML='';
+  p.cues.forEach((c,i)=>{
+    const item=document.createElement('div');
+    item.className='cue-item'+(i===activeCue?' sel':'');
+    item.textContent=`${i+1}. [${fmt(c.s)}] ${c.t||'...'}`;
+    item.onclick=()=>{activeCue=i;$('vid').currentTime=c.s;renderEditor()};
+    list.appendChild(item);
+  });
+  const ed=$('cueEditor');ed.innerHTML='';
+  const c=p.cues[activeCue];
+  if(c){
+    const ta=document.createElement('textarea');ta.rows=3;ta.value=c.t;
+    ta.oninput=()=>{hist.push(JSON.stringify(p.cues));c.t=ta.value;saveState();drawTimeline()};
+    const row=document.createElement('div');row.className='row';
+    const split=document.createElement('button');split.textContent='دابەشکردن';
+    split.onclick=()=>{
+      hist.push(JSON.stringify(p.cues));
+      const m=(c.s+c.e)/2,w=c.t.split(/\s+/),h=Math.ceil(w.length/2)||1;
+      p.cues.splice(activeCue,1,{s:c.s,e:m,t:w.slice(0,h).join(' ')},{s:m,e:c.e,t:w.slice(h).join(' ')});
+      saveState();renderEditor();
+    };
+    const del=document.createElement('button');del.textContent='سڕینەوە';
+    del.onclick=()=>{hist.push(JSON.stringify(p.cues));p.cues.splice(activeCue,1);activeCue=Math.max(0,activeCue-1);saveState();renderEditor()};
+    row.append(split,del);
+    ed.append(ta,row);
+  }
+  drawTimeline();
+}
+
+function drawTimeline(){
+  const p=currentProj();if(!p)return;
+  const tl=$('tl');tl.innerHTML='<i aria-hidden="true"></i>';
+  const t=$('vid').currentTime||0,W=20;
+  p.cues.forEach((c,i)=>{
+    if(c.e<t-W/2||c.s>t+W/2)return;
+    const d=document.createElement('div');
+    d.className='cue-seg';
+    d.style.left=((c.s-t+W/2)/W*100)+'%';
+    d.style.width=Math.max(2,(c.e-c.s)/W*100)+'%';
+    d.textContent=c.t||'دێڕ';
+    d.onclick=()=>{activeCue=i;$('vid').currentTime=c.s;renderEditor()};
+    tl.appendChild(d);
+  });
+}
+
+$('vid').ontimeupdate=()=>{
+  const p=currentProj();if(!p)return;
+  const t=$('vid').currentTime;
+  const q=p.cues.find(c=>t>=c.s&&t<c.e);
+  $('cap').textContent=q?q.t:'';
+  drawTimeline();
+};
+
+$('btnAddCue').onclick=()=>{
+  const p=currentProj();if(!p)return;
+  hist.push(JSON.stringify(p.cues));
+  const s=$('vid').currentTime||0;
+  p.cues.push({s,e:s+2.5,t:''});
+  p.cues.sort((a,b)=>a.s-b.s);
+  activeCue=p.cues.findIndex(c=>c.s===s);
+  saveState();renderEditor();
+};
+
+$('btnUndo').onclick=()=>{
+  const p=currentProj();if(!p||!hist.length)return;
+  p.cues=JSON.parse(hist.pop());
+  saveState();renderEditor();
+};
+
+$('btnKurd').onclick=()=>{
+  const p=currentProj();if(!p)return;
+  hist.push(JSON.stringify(p.cues));
+  p.cues.forEach(c=>c.t=c.t.replace(/[يی]/g,'ی').replace(/ك/g,'ک').replace(/ة/g,'ە'));
+  saveState();renderEditor();$('edMsg').textContent='ڕێنووسی کوردی چاک کرا';
+};
+
+$('btnPunct').onclick=()=>{
+  const p=currentProj();if(!p)return;
+  hist.push(JSON.stringify(p.cues));
+  p.cues.forEach(c=>c.t=c.t.replace(/^([.!?؟،,:؛…]+)\s*(.+)$/,(m,a,b)=>b+a));
+  saveState();renderEditor();$('edMsg').textContent='خاڵبەندی چاک کرا';
+};
+
+$('btnAuto').onclick=()=>{
+  const p=currentProj();if(!p)return;
+  hist.push(JSON.stringify(p.cues));
+  p.cues.sort((a,b)=>a.s-b.s).forEach((c,i)=>{
+    const n=p.cues[i+1];
+    if(c.e<=c.s)c.e=c.s+2;
+    if(n&&c.e>n.s)c.e=Math.max(c.s+.5,n.s-.05);
+  });
+  saveState();renderEditor();$('edMsg').textContent='کاتەکان ڕێکخران';
+};
+
+$('vf').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  $('vid').src=URL.createObjectURL(f);
+  const p=currentProj();if(p){p.title=f.name.replace(/\.[^.]+$/,'');$('edProjectNameInput').value=p.title;saveState();renderHome()}
+};
+
+$('sf').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const txt=await f.text();
+  const blocks=txt.replace(/\r/g,'').split(/\n\s*\n/);
+  const toSec=x=>x.trim().replace(',','.').split(':').reduce((a,b)=>a*60+Number(b),0);
+  const cues=blocks.map(b=>{
+    const l=b.split('\n'),k=l.findIndex(x=>x.includes('-->'));if(k<0)return null;
+    const [a,z]=l[k].split('-->');
+    return {s:toSec(a),e:toSec(z.trim().split(' ')[0]),t:l.slice(k+1).join('\n').replace(/<[^>]+>/g,'').trim()};
+  }).filter(Boolean);
+  const p=currentProj();if(p&&cues.length){hist.push(JSON.stringify(p.cues));p.cues=cues;saveState();renderEditor()}
+};
+
+$('btnExportSrt').onclick=()=>{
+  const p=currentProj();if(!p)return;
+  const pad=(n,l=2)=>String(n).padStart(l,'0');
+  const f=s=>{const ms=Math.round(Math.max(0,s)*1000);return `${pad(Math.floor(ms/3600000))}:${pad(Math.floor(ms/60000)%60)}:${pad(Math.floor(ms/1000)%60)},${pad(ms%1000,3)}`};
+  const srt=p.cues.map((c,i)=>`${i+1}\n${f(c.s)} --> ${f(c.e)}\n${c.t}`).join('\n\n')+'\n';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([srt],{type:'text/plain;charset=utf-8'}));
+  a.download=(p.title||'subtitle')+'.srt';
+  a.click();
+};
+
+$('btnNewProj').onclick=()=>{
+  const name=prompt('ناوی پڕۆژەی نوێ:','پڕۆژەی نوێ');if(!name)return;
+  const id='p'+Date.now();
+  state.projects.unshift({id,title:name,folder:state.activeFolder||'Default',group:'today',duration:'0.00',thumbColor:'#1e293b',date:'Today',cues:[]});
+  saveState();renderHome();openProject(id);
+};
+
+$('btnAddFolder').onclick=()=>{
+  const name=prompt('ناوی فۆڵدەر:');if(!name||state.folders.includes(name))return;
+  state.folders.push(name);saveState();renderHome();
+};
+
+$('btnSelectMode').onclick=()=>{state.selectMode=!state.selectMode;state.selectedIds.clear();renderHome()};
+$('btnDeleteSel').onclick=()=>{state.projects=state.projects.filter(p=>!state.selectedIds.has(p.id));state.selectedIds.clear();state.selectMode=false;saveState();renderHome()};
+$('searchInput').oninput=e=>{state.query=e.target.value;renderHome()};
+$('closePromo').onclick=()=>$('promoBanner').hidden=true;
+
+document.querySelectorAll('.cat-tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.cat-tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  state.activeCat=b.dataset.cat;
+  if(state.activeCat==='brand')openBrandPrompt();
+});
+
+document.querySelectorAll('#bottomNav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#bottomNav button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  const nav=b.dataset.nav;
+  if(nav==='search')$('searchInput').focus();
+  if(nav==='brand')openBrandPrompt();
+  if(nav==='home'){state.activeFolder=null;renderHome()}
+});
+
+function openBrandPrompt(){
+  const n=prompt('ناوی براند / وێبسایت:',brand.name);
+  if(n!==null){brand.name=n.trim()||'Projects';applyBrand()}
+}
+
+$('bName').oninput=e=>{brand.name=e.target.value;applyBrand()};
+$('bAccent').oninput=e=>{brand.accent=e.target.value;applyBrand()};
+$('bBg').oninput=e=>{brand.bg=e.target.value;applyBrand()};
+$('bTheme').onclick=()=>{brand.theme=brand.theme==='dark'?'light':'dark';brand.bg=brand.theme==='dark'?'#121316':'#eef2f6';applyBrand()};
+
+
+$('edProjectNameInput').oninput=e=>{
+  const p=currentProj();if(!p)return;
+  p.title=e.target.value;
+  saveState();
+};
+$('btnExportJson').onclick=()=>{
+  const p=currentProj();if(!p)return;
+  const blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=(p.title||'project')+'.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+$('jf').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const data=JSON.parse(await f.text());
+    const proj={
+      id:'p'+Date.now(),
+      title:data.title||f.name.replace(/\.json$/i,''),
+      folder:state.activeFolder||'Default',
+      group:'today',
+      duration:data.duration||'0.00',
+      thumbColor:data.thumbColor||'#1e293b',
+      date:'Today',
+      cues:Array.isArray(data.cues)?data.cues:[]
+    };
+    state.projects.unshift(proj);
+    saveState();
+    renderHome();
+    openProject(proj.id);
+  }catch(err){alert('فایلی JSON دروست نییە.')}
+  e.target.value='';
+};
+$('btnDownloadHtml').onclick=()=>{
+  const html='<!doctype html>\n'+document.documentElement.outerHTML;
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='projects_studio-v3.html';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+
+applyBrand();
+renderHome();
+</script>
+</body>
+</html>
