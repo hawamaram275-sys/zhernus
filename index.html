@@ -793,6 +793,7 @@ const btn=(t,fn,off)=>{const b=el('button',{textContent:t,disabled:!!off});b.onc
 const close=btn('✕ داخستن',()=>panels.hidden=true);close.id='pclose';panels.prepend(close);
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>panels.hidden=false));
 const openP=k=>$('nav-'+k).click();
+[...top.querySelectorAll('button')].filter(b=>['پاشەکەوت','هەناردە'].includes(b.textContent)).forEach(b=>b.addEventListener('click',()=>{panels.hidden=false;panels.scrollTop=0}));
 const help=btn('؟',()=>{$('msg').textContent='کرتە لە کلیپێک بکە بۆ ئامرازەکانی. timeline ڕابکێشە بۆ گەڕان.'});
 const ratio=btn('▢ ئەسڵی',null,true),more=btn('⋯',()=>openP('brand'));
 top.children[0].after(help,ratio);[...top.querySelectorAll('button')].pop().before(more);
