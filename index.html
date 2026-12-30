@@ -160,7 +160,7 @@ main{height:100%;height:100dvh;max-width:none;padding:0;gap:0;display:flex;flex-
 #hbar{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--panel)}#home #hbar button{flex:1;background:none;color:var(--ink);border:0}
 #hm{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;gap:8px;padding:16px;background:var(--panel)}#hm[hidden]{display:none}
 </style>
-</head>
+<style>#list .tr{content-visibility:auto;contain-intrinsic-size:auto 36px}#tl{touch-action:pan-y}</style></head>
 <body>
 <div id="splash" aria-hidden="true"><div class="logo">▶</div><h1>تەکنیکی ژێرنووس</h1><div class="wv"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 <main>
@@ -290,11 +290,12 @@ v.ontimeupdate=()=>{
 let peaks=null,job=0;
 $('vf').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
-  const id=++job;peaks=null;v.src=URL.createObjectURL(f);draw();
+  const id=++job;peaks=null;if(v.src.startsWith('blob:'))URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);draw();
   const fail='شەپۆلی دەنگ دروست نەبوو. ڤیدیۆیەکی بچووکتر یان MP4 تاقی بکەرەوە.';
-  if(f.size>200e6){$('msg').textContent=fail;return}
+  if(f.size>80e6){bigPeaks(f,id);return}
   $('msg').textContent='شەپۆلی دەنگ دروست دەکرێت...';
   try{
+    await new Promise(r=>setTimeout(r,1500));if(id!==job)return;
     const buf=await new OfflineAudioContext(1,1,8000).decodeAudioData(await f.arrayBuffer());
     if(id!==job)return;
     const d=buf.getChannelData(0),out=[];
@@ -302,10 +303,34 @@ $('vf').onchange=async e=>{
     peaks=out;$('msg').textContent='';draw();
   }catch(x){if(id===job)$('msg').textContent=fail}
 };
+async function bigPeaks(f,id){
+  const say=t=>{if(id===job)$('msg').textContent=t};
+  let input=null;
+  try{
+    say('شەپۆلی دەنگ دروست دەکرێت...');
+    const M=await import('https://cdn.jsdelivr.net/npm/mediabunny@1.50.8/+esm');
+    input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(f)});
+    const track=await input.getPrimaryAudioTrack();
+    if(!track||!await track.canDecode())throw new Error('audio');
+    const total=await input.computeDuration(),out=[];
+    let buf=new Float32Array(0),last=Date.now();
+    for await(const s of new M.AudioSampleSink(track).samples()){
+      if(id!==job){s.close();return}
+      const opt={planeIndex:0,format:'f32-planar'},n=s.numberOfFrames,sr=s.sampleRate,ts=s.timestamp;
+      if(buf.length<n)buf=new Float32Array(n);
+      s.copyTo(buf,opt);s.close();
+      for(let i=0;i<n;i+=8){const k=Math.floor((ts+i/sr)*50);if(k>=0)out[k]=Math.max(out[k]||0,Math.abs(buf[i]))}
+      if(Date.now()-last>1000){last=Date.now();peaks=out;draw();say('شەپۆلی دەنگ: '+Math.min(99,Math.floor(ts/total*100))+'%');await new Promise(r=>setTimeout(r))}
+    }
+    if(id===job){peaks=out;say('');draw()}
+  }catch(x){say('شەپۆلی دەنگ دروست نەبوو، بەڵام ڤیدیۆکە کار دەکات.')}
+  finally{if(input)input.dispose()}
+}
 function wave(t){
-  const c=el('canvas',{width:$('tl').clientWidth||300,height:90}),g=c.getContext('2d');
+  const c=wave.c||(wave.c=el('canvas',{height:90})),g=c.getContext('2d');
+  c.width=$('tl').clientWidth||300;
   if(!peaks)return c;
-  g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--line');
+  g.fillStyle=wave.col||(wave.col=getComputedStyle(document.documentElement).getPropertyValue('--line'));
   for(let x=0;x<c.width;x++){const p=peaks[Math.floor((t-zoomW/2+x/c.width*zoomW)*50)]||0,h=p*88;g.fillRect(x,45-h/2,1,h)}
   return c;
 }
@@ -432,7 +457,7 @@ v.ontimeupdate=()=>{
     }
   }else if($('follow').checked&&!v.paused&&!$('ed').contains(document.activeElement)){
     const i=cues.findIndex(c=>t>=c.s&&t<c.e);
-    if(i>=0&&i!==sel){sel=i;render();const row=$('list').children[i];$('list').scrollTop=row.offsetTop-$('list').offsetTop}
+    if(i>=0&&i!==sel){sel=i;[...$('list').children].forEach((d,j)=>d.classList.toggle('sel',j===i));edit();const row=$('list').children[i];$('list').scrollTop=row.offsetTop-$('list').offsetTop}
   }
   base();
 };
@@ -732,7 +757,7 @@ redoB.onclick=()=>{const r=redo.pop();if(!r||r.from!==JSON.stringify(cues)){redo
 let drag=null;const tl=$('tl');
 tl.addEventListener('pointerdown',e=>drag={x:e.clientX,t:v.currentTime});
 addEventListener('pointerup',()=>drag=null);
-tl.addEventListener('pointermove',e=>{if(drag&&Math.abs(e.clientX-drag.x)>6)v.currentTime=Math.max(0,drag.t-(e.clientX-drag.x)/tl.clientWidth*zoomW)});
+tl.addEventListener('pointermove',e=>{if(drag&&!v.seeking&&Math.abs(e.clientX-drag.x)>6)v.currentTime=Math.max(0,drag.t-(e.clientX-drag.x)/tl.clientWidth*zoomW)});
 const DEF={name:'تەکنیکی ژێرنووس',logo:'icon-192.png',accent:'#ffb020',bg:'#0d0e12',panel:'#181a21',stage:'#000000',cover:'#1d4fb8',pic:''};
 let B={...DEF};try{Object.assign(B,JSON.parse(localStorage.getItem('brand')))}catch(e){}
 B.name=DEF.name;B.logo=DEF.logo;
@@ -836,10 +861,13 @@ draw=()=>{
 const thumbs=async()=>{window.strip=window.thumb=null;const u=v.src,h=el('video',{muted:true,preload:'auto',src:u}),c=el('canvas',{width:960,height:54}),g=c.getContext('2d');
   await new Promise(r=>h.onloadeddata=r);
   for(let i=0;i<10;i++){h.currentTime=h.duration*(i+.5)/10;await new Promise(r=>h.onseeked=r);if(v.src!==u)return;g.drawImage(h,i*96,0,96,54);if(i===2){const k=el('canvas',{width:96,height:54});k.getContext('2d').drawImage(h,0,0,96,54);window.thumb=k.toDataURL('image/jpeg',.6)}}
-  window.strip=c.toDataURL('image/jpeg',.6);draw()};
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.6));if(v.src!==u||!blob)return;
+  h.removeAttribute('src');h.load();
+  if(thumbs.url)URL.revokeObjectURL(thumbs.url);window.strip=thumbs.url=URL.createObjectURL(blob);draw()};
 v.addEventListener('loadedmetadata',()=>{thumbs().catch(()=>{});draw();ui()});
 ui();draw();
 }
+{const full=draw;let pending=0;draw=()=>{if(!pending)pending=requestAnimationFrame(()=>{pending=0;full()})}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
 </script>
